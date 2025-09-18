@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}Functions - Databricks Web Application{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-cogs"></i> Databricks Functions Explorer</h2>
+            <div class="input-group" style="width: 300px;">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" id="function-search" placeholder="Search functions...">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <!-- Function Categories -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Categories</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    <a href="#" class="list-group-item list-group-item-action active" data-category="all">
+                        <i class="fas fa-globe"></i> All Functions
+                        <span class="badge bg-primary rounded-pill float-end" id="count-all">0</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-category="string">
+                        <i class="fas fa-font"></i> String Functions
+                        <span class="badge bg-secondary rounded-pill float-end" id="count-string">0</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-category="date">
+                        <i class="fas fa-calendar"></i> Date/Time Functions
+                        <span class="badge bg-secondary rounded-pill float-end" id="count-date">0</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-category="math">
+                        <i class="fas fa-calculator"></i> Math Functions
+                        <span class="badge bg-secondary rounded-pill float-end" id="count-math">0</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-category="aggregate">
+                        <i class="fas fa-chart-bar"></i> Aggregate Functions
+                        <span class="badge bg-secondary rounded-pill float-end" id="count-aggregate">0</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-category="conditional">
+                        <i class="fas fa-code-branch"></i> Conditional Functions
+                        <span class="badge bg-secondary rounded-pill float-end" id="count-conditional">0</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-category="array">
+                        <i class="fas fa-list-ol"></i> Array Functions
+                        <span class="badge bg-secondary rounded-pill float-end" id="count-array">0</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" data-category="json">
+                        <i class="fas fa-code"></i> JSON Functions
+                        <span class="badge bg-secondary rounded-pill float-end" id="count-json">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Function Tester -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-play"></i> Function Tester</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="test-function" class="form-label">Function Name</label>
+                    <input type="text" class="form-control" id="test-function" placeholder="e.g., upper">
+                </div>
+                <div class="mb-3">
+                    <label for="test-args" class="form-label">Arguments (comma-separated)</label>
+                    <input type="text" class="form-control" id="test-args" placeholder="e.g., 'hello world'">
+                </div>
+                <button type="button" class="btn btn-primary w-100" id="test-function-btn">
+                    <i class="fas fa-play"></i> Test Function
+                </button>
+                <div id="test-result" class="mt-3" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <!-- Function List -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Functions</h5>
+                <small class="text-muted" id="function-count">Loading...</small>
+            </div>
+            <div class="card-body p-0">
+                <div id="functions-list">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3">Loading functions...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Function Detail Modal -->
+<div class="modal fade" id="functionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="functionModalTitle">Function Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="functionModalBody">
+                <!-- Function details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="try-function">Try Function</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let allFunctions = [];
+let currentCategory = 'all';
+
+// Databricks function definitions
+const databricksFunctions = {
+    string: [
+        { name: 'upper', description: 'Converts string to uppercase', syntax: 'upper(str)', example: "upper('hello')" },
+        { name: 'lower', description: 'Converts string to lowercase', syntax: 'lower(str)', example: "lower('HELLO')" },
+        { name: 'length', description: 'Returns string length', syntax: 'length(str)', example: "length('databricks')" },
+        { name: 'concat', description: 'Concatenates strings', syntax: 'concat(str1, str2, ...)', example: "concat('Hello', ' ', 'World')" },
+        { name: 'substring', description: 'Extracts substring', syntax: 'substring(str, pos, len)', example: "substring('databricks', 1, 4)" },
+        { name: 'trim', description: 'Removes leading/trailing spaces', syntax: 'trim(str)', example: "trim('  hello  ')" },
+        { name: 'ltrim', description: 'Removes leading spaces', syntax: 'ltrim(str)', example: "ltrim('  hello')" },
+        { name: 'rtrim', description: 'Removes trailing spaces', syntax: 'rtrim(str)', example: "rtrim('hello  ')" },
+        { name: 'replace', description: 'Replaces occurrences of substring', syntax: 'replace(str, search, replace)', example: "replace('hello world', 'world', 'databricks')" },
+        { name: 'split', description: 'Splits string into array', syntax: 'split(str, pattern)', example: "split('a,b,c', ',')" }
+    ],
+    date: [
+        { name: 'current_timestamp', description: 'Returns current timestamp', syntax: 'current_timestamp()', example: 'current_timestamp()' },
+        { name: 'current_date', description: 'Returns current date', syntax: 'current_date()', example: 'current_date()' },
+        { name: 'date_format', description: 'Formats date as string', syntax: 'date_format(date, format)', example: "date_format(current_date(), 'yyyy-MM-dd')" },
+        { name: 'year', description: 'Extracts year from date', syntax: 'year(date)', example: 'year(current_date())' },
+        { name: 'month', description: 'Extracts month from date', syntax: 'month(date)', example: 'month(current_date())' },
+        { name: 'day', description: 'Extracts day from date', syntax: 'day(date)', example: 'day(current_date())' },
+        { name: 'dayofweek', description: 'Returns day of week (1=Sunday)', syntax: 'dayofweek(date)', example: 'dayofweek(current_date())' },
+        { name: 'quarter', description: 'Returns quarter of year', syntax: 'quarter(date)', example: 'quarter(current_date())' },
+        { name: 'date_add', description: 'Adds days to date', syntax: 'date_add(date, days)', example: 'date_add(current_date(), 7)' },
+        { name: 'datediff', description: 'Returns difference in days', syntax: 'datediff(date1, date2)', example: 'datediff(current_date(), \'2023-01-01\')' }
+    ],
+    math: [
+        { name: 'abs', description: 'Returns absolute value', syntax: 'abs(number)', example: 'abs(-5)' },
+        { name: 'round', description: 'Rounds to specified decimal places', syntax: 'round(number, decimals)', example: 'round(3.14159, 2)' },
+        { name: 'ceil', description: 'Returns smallest integer >= number', syntax: 'ceil(number)', example: 'ceil(3.2)' },
+        { name: 'floor', description: 'Returns largest integer <= number', syntax: 'floor(number)', example: 'floor(3.8)' },
+        { name: 'sqrt', description: 'Returns square root', syntax: 'sqrt(number)', example: 'sqrt(16)' },
+        { name: 'power', description: 'Returns number raised to power', syntax: 'power(number, exponent)', example: 'power(2, 3)' },
+        { name: 'rand', description: 'Returns random number 0-1', syntax: 'rand()', example: 'rand()' },
+        { name: 'sin', description: 'Returns sine of number', syntax: 'sin(number)', example: 'sin(3.14159/2)' },
+        { name: 'cos', description: 'Returns cosine of number', syntax: 'cos(number)', example: 'cos(0)' },
+        { name: 'log', description: 'Returns natural logarithm', syntax: 'log(number)', example: 'log(10)' }
+    ],
+    aggregate: [
+        { name: 'count', description: 'Counts non-null values', syntax: 'count(column)', example: 'count(*)' },
+        { name: 'sum', description: 'Sums numeric values', syntax: 'sum(column)', example: 'sum(sales)' },
+        { name: 'avg', description: 'Calculates average', syntax: 'avg(column)', example: 'avg(price)' },
+        { name: 'min', description: 'Returns minimum value', syntax: 'min(column)', example: 'min(age)' },
+        { name: 'max', description: 'Returns maximum value', syntax: 'max(column)', example: 'max(salary)' },
+        { name: 'stddev', description: 'Returns standard deviation', syntax: 'stddev(column)', example: 'stddev(scores)' },
+        { name: 'variance', description: 'Returns variance', syntax: 'variance(column)', example: 'variance(values)' },
+        { name: 'collect_list', description: 'Collects values into array', syntax: 'collect_list(column)', example: 'collect_list(name)' },
+        { name: 'collect_set', description: 'Collects unique values', syntax: 'collect_set(column)', example: 'collect_set(category)' },
+        { name: 'first', description: 'Returns first value', syntax: 'first(column)', example: 'first(timestamp)' }
+    ],
+    conditional: [
+        { name: 'if', description: 'Conditional expression', syntax: 'if(condition, true_value, false_value)', example: 'if(age > 18, \'adult\', \'minor\')' },
+        { name: 'case', description: 'Multi-condition expression', syntax: 'case when condition then value else default end', example: 'case when score >= 90 then \'A\' else \'B\' end' },
+        { name: 'coalesce', description: 'Returns first non-null value', syntax: 'coalesce(val1, val2, ...)', example: 'coalesce(null, \'default\')' },
+        { name: 'nullif', description: 'Returns null if values equal', syntax: 'nullif(val1, val2)', example: 'nullif(score, 0)' },
+        { name: 'isnull', description: 'Tests for null value', syntax: 'isnull(value)', example: 'isnull(email)' },
+        { name: 'isnotnull', description: 'Tests for non-null value', syntax: 'isnotnull(value)', example: 'isnotnull(phone)' }
+    ],
+    array: [
+        { name: 'array', description: 'Creates array from values', syntax: 'array(val1, val2, ...)', example: 'array(1, 2, 3)' },
+        { name: 'size', description: 'Returns array size', syntax: 'size(array)', example: 'size(array(1, 2, 3))' },
+        { name: 'array_contains', description: 'Checks if array contains value', syntax: 'array_contains(array, value)', example: 'array_contains(array(1, 2, 3), 2)' },
+        { name: 'array_distinct', description: 'Returns distinct array elements', syntax: 'array_distinct(array)', example: 'array_distinct(array(1, 1, 2, 3))' },
+        { name: 'array_max', description: 'Returns maximum array element', syntax: 'array_max(array)', example: 'array_max(array(1, 2, 3))' },
+        { name: 'array_min', description: 'Returns minimum array element', syntax: 'array_min(array)', example: 'array_min(array(1, 2, 3))' },
+        { name: 'flatten', description: 'Flattens nested arrays', syntax: 'flatten(array)', example: 'flatten(array(array(1, 2), array(3, 4)))' },
+        { name: 'slice', description: 'Extracts array slice', syntax: 'slice(array, start, length)', example: 'slice(array(1, 2, 3, 4), 2, 2)' }
+    ],
+    json: [
+        { name: 'get_json_object', description: 'Extracts JSON field', syntax: 'get_json_object(json, path)', example: 'get_json_object(\'{"name": "John"}\', \'$.name\')' },
+        { name: 'json_tuple', description: 'Extracts multiple JSON fields', syntax: 'json_tuple(json, field1, field2)', example: 'json_tuple(\'{"a": 1, "b": 2}\', \'a\', \'b\')' },
+        { name: 'to_json', description: 'Converts to JSON string', syntax: 'to_json(struct)', example: 'to_json(named_struct(\'name\', \'John\'))' },
+        { name: 'from_json', description: 'Parses JSON string', syntax: 'from_json(json, schema)', example: 'from_json(\'{"name": "John"}\', \'name STRING\')' }
+    ]
+};
+
+$(document).ready(function() {
+    loadFunctions();
+    
+    // Category filter
+    $('[data-category]').click(function(e) {
+        e.preventDefault();
+        $('[data-category]').removeClass('active');
+        $(this).addClass('active');
+        currentCategory = $(this).data('category');
+        filterFunctions();
+    });
+
+    // Search
+    $('#function-search').on('input', function() {
+        filterFunctions();
+    });
+
+    // Test function
+    $('#test-function-btn').click(function() {
+        const functionName = $('#test-function').val().trim();
+        const args = $('#test-args').val().trim();
+        
+        if (!functionName) {
+            alert('Please enter a function name');
+            return;
+        }
+
+        testFunction(functionName, args);
+    });
+
+    // Try function from modal
+    $('#try-function').click(function() {
+        const functionName = $('#functionModal').data('function-name');
+        const example = $('#functionModal').data('function-example');
+        
+        $('#test-function').val(functionName);
+        $('#test-args').val(example.replace(new RegExp(`^${functionName}\\(`), '').replace(/\\)$/, ''));
+        $('#functionModal').modal('hide');
+        
+        // Scroll to tester
+        $('html, body').animate({
+            scrollTop: $('#test-function').offset().top - 100
+        }, 500);
+    });
+});
+
+function loadFunctions() {
+    allFunctions = [];
+    
+    // Flatten all functions from categories
+    Object.keys(databricksFunctions).forEach(category => {
+        databricksFunctions[category].forEach(func => {
+            allFunctions.push({
+                ...func,
+                category: category
+            });
+        });
+    });
+
+    updateCategoryCounts();
+    displayFunctions(allFunctions);
+}
+
+function updateCategoryCounts() {
+    $('#count-all').text(allFunctions.length);
+    
+    Object.keys(databricksFunctions).forEach(category => {
+        const count = databricksFunctions[category].length;
+        $(`#count-${category}`).text(count);
+    });
+}
+
+function filterFunctions() {
+    const searchTerm = $('#function-search').val().toLowerCase();
+    let filtered = allFunctions;
+
+    // Filter by category
+    if (currentCategory !== 'all') {
+        filtered = filtered.filter(func => func.category === currentCategory);
+    }
+
+    // Filter by search term
+    if (searchTerm) {
+        filtered = filtered.filter(func => 
+            func.name.toLowerCase().includes(searchTerm) ||
+            func.description.toLowerCase().includes(searchTerm)
+        );
+    }
+
+    displayFunctions(filtered);
+}
+
+function displayFunctions(functions) {
+    if (functions.length === 0) {
+        $('#functions-list').html(`
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-search fa-2x mb-3"></i>
+                <p>No functions found</p>
+            </div>
+        `);
+        $('#function-count').text('0 functions');
+        return;
+    }
+
+    let html = '';
+    functions.forEach(func => {
+        const categoryColor = getCategoryColor(func.category);
+        html += `
+            <div class="border-bottom p-3 function-item" data-function='${JSON.stringify(func).replace(/'/g, "&apos;")}'>
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center mb-2">
+                            <h6 class="mb-0 me-2">${func.name}</h6>
+                            <span class="badge bg-${categoryColor} text-capitalize">${func.category}</span>
+                        </div>
+                        <p class="text-muted mb-2">${func.description}</p>
+                        <code class="small text-primary">${func.syntax}</code>
+                    </div>
+                    <div class="ms-3">
+                        <button class="btn btn-sm btn-outline-primary view-details" title="View Details">
+                            <i class="fas fa-info"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+    $('#functions-list').html(html);
+    $('#function-count').text(`${functions.length} function${functions.length !== 1 ? 's' : ''}`);
+
+    // Add click handlers
+    $('.view-details').click(function(e) {
+        e.stopPropagation();
+        const funcData = JSON.parse($(this).closest('.function-item').attr('data-function'));
+        showFunctionDetails(funcData);
+    });
+
+    $('.function-item').click(function() {
+        const funcData = JSON.parse($(this).attr('data-function'));
+        $('#test-function').val(funcData.name);
+        $('#test-args').val(funcData.example.replace(new RegExp(`^${funcData.name}\\(`), '').replace(/\\)$/, ''));
+    });
+}
+
+function getCategoryColor(category) {
+    const colors = {
+        string: 'primary',
+        date: 'success',
+        math: 'warning',
+        aggregate: 'info',
+        conditional: 'secondary',
+        array: 'danger',
+        json: 'dark'
+    };
+    return colors[category] || 'secondary';
+}
+
+function showFunctionDetails(func) {
+    $('#functionModalTitle').text(func.name);
+    $('#functionModal').data('function-name', func.name);
+    $('#functionModal').data('function-example', func.example);
+    
+    const categoryColor = getCategoryColor(func.category);
+    const modalBody = `
+        <div class="mb-3">
+            <span class="badge bg-${categoryColor} text-capitalize mb-2">${func.category} Function</span>
+            <p class="lead">${func.description}</p>
+        </div>
+        
+        <div class="mb-3">
+            <h6>Syntax</h6>
+            <code class="d-block p-2 bg-light rounded">${func.syntax}</code>
+        </div>
+        
+        <div class="mb-3">
+            <h6>Example</h6>
+            <code class="d-block p-2 bg-light rounded">${func.example}</code>
+        </div>
+        
+        <div class="alert alert-info">
+            <i class="fas fa-lightbulb"></i>
+            <strong>Tip:</strong> Click "Try Function" to test this function with the example parameters.
+        </div>
+    `;
+    
+    $('#functionModalBody').html(modalBody);
+    $('#functionModal').modal('show');
+}
+
+function testFunction(functionName, args) {
+    $('#test-result').hide();
+    
+    const argsArray = args ? args.split(',').map(arg => arg.trim()) : [];
+    
+    $.ajax({
+        url: `/api/function/${functionName}`,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ args: argsArray }),
+        success: function(data) {
+            if (data.error) {
+                showTestResult('error', data.error);
+            } else if (data.result && data.result.data) {
+                const result = data.result.data[0];
+                const value = result ? Object.values(result)[0] : 'No result';
+                showTestResult('success', value);
+            } else {
+                showTestResult('info', 'Function executed successfully');
+            }
+        },
+        error: function(xhr) {
+            const error = xhr.responseJSON || { error: 'Unknown error occurred' };
+            showTestResult('error', error.error);
+        }
+    });
+}
+
+function showTestResult(type, message) {
+    const alertClass = type === 'error' ? 'alert-danger' : 
+                     type === 'success' ? 'alert-success' : 'alert-info';
+    const icon = type === 'error' ? 'fas fa-times-circle' : 
+                type === 'success' ? 'fas fa-check-circle' : 'fas fa-info-circle';
+    
+    $('#test-result').html(`
+        <div class="alert ${alertClass}">
+            <i class="${icon}"></i>
+            <strong>Result:</strong> ${message}
+        </div>
+    `).show();
+}
+</script>
+{% endblock %}

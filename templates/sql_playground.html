@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+
+{% block title %}SQL Playground - Databricks Web Application{% endblock %}
+
+{% block extra_head %}
+<!-- CodeMirror CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-code"></i> SQL Playground</h2>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary" id="format-sql">
+                    <i class="fas fa-magic"></i> Format
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="clear-editor">
+                    <i class="fas fa-trash"></i> Clear
+                </button>
+                <button type="button" class="btn btn-outline-info" id="load-sample">
+                    <i class="fas fa-file-code"></i> Sample Query
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- SQL Editor -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-edit"></i> Query Editor</h5>
+                <button type="button" class="btn btn-success" id="execute-query">
+                    <i class="fas fa-play"></i> Execute Query
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <textarea id="sql-editor" class="form-control" rows="10" placeholder="-- Enter your SQL query here
+SELECT * FROM main.default.sample_table LIMIT 10;"></textarea>
+            </div>
+        </div>
+
+        <!-- Query Results -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-table"></i> Query Results</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-primary active" data-view="table">
+                        <i class="fas fa-table"></i> Table
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" data-view="json">
+                        <i class="fas fa-code"></i> JSON
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" data-view="chart">
+                        <i class="fas fa-chart-bar"></i> Chart
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="query-results">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-play-circle fa-3x mb-3"></i>
+                        <p>Execute a query to see results here</p>
+                    </div>
+                </div>
+                <div id="query-loading" class="text-center py-5" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">Executing query...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Query History -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Query History</h5>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="clear-history">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
+                <div id="query-history">
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-clock"></i>
+                        <p class="mb-0 small">No queries executed yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sample Queries -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-lightbulb"></i> Sample Queries</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    <a href="#" class="list-group-item list-group-item-action sample-query" 
+                       data-query="SHOW TABLES">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Show Tables</h6>
+                        </div>
+                        <p class="mb-1 small text-muted">List all available tables</p>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action sample-query" 
+                       data-query="SELECT current_timestamp() as current_time">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Current Timestamp</h6>
+                        </div>
+                        <p class="mb-1 small text-muted">Get current timestamp</p>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action sample-query" 
+                       data-query="SELECT rand() as random_number, uuid() as unique_id">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Random Functions</h6>
+                        </div>
+                        <p class="mb-1 small text-muted">Generate random values</p>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action sample-query" 
+                       data-query="SELECT 
+  date_format(current_date(), 'yyyy-MM-dd') as formatted_date,
+  dayofweek(current_date()) as day_of_week,
+  quarter(current_date()) as quarter">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Date Functions</h6>
+                        </div>
+                        <p class="mb-1 small text-muted">Date manipulation examples</p>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action sample-query" 
+                       data-query="SELECT 
+  upper('hello world') as uppercase,
+  length('databricks') as string_length,
+  concat('Hello', ' ', 'World') as concatenated">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">String Functions</h6>
+                        </div>
+                        <p class="mb-1 small text-muted">String manipulation examples</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- CodeMirror JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/sql/sql.min.js"></script>
+
+<script>
+let editor;
+let queryHistory = JSON.parse(localStorage.getItem('queryHistory') || '[]');
+let currentView = 'table';
+
+$(document).ready(function() {
+    // Initialize CodeMirror
+    editor = CodeMirror.fromTextArea(document.getElementById('sql-editor'), {
+        mode: 'text/x-sql',
+        theme: 'monokai',
+        lineNumbers: true,
+        autoCloseBrackets: true,
+        matchBrackets: true,
+        indentWithTabs: true,
+        smartIndent: true,
+        lineWrapping: true
+    });
+
+    // Load query history
+    loadQueryHistory();
+
+    // Execute query
+    $('#execute-query').click(function() {
+        const query = editor.getValue().trim();
+        if (!query) {
+            alert('Please enter a SQL query');
+            return;
+        }
+        executeQuery(query);
+    });
+
+    // Sample queries
+    $('.sample-query').click(function(e) {
+        e.preventDefault();
+        const query = $(this).data('query');
+        editor.setValue(query);
+        editor.focus();
+    });
+
+    // View toggles
+    $('[data-view]').click(function() {
+        $('[data-view]').removeClass('active');
+        $(this).addClass('active');
+        currentView = $(this).data('view');
+        // Re-render current results if any
+        const lastResult = sessionStorage.getItem('lastQueryResult');
+        if (lastResult) {
+            renderResults(JSON.parse(lastResult));
+        }
+    });
+
+    // Clear editor
+    $('#clear-editor').click(function() {
+        editor.setValue('');
+        editor.focus();
+    });
+
+    // Clear history
+    $('#clear-history').click(function() {
+        if (confirm('Clear all query history?')) {
+            queryHistory = [];
+            localStorage.setItem('queryHistory', JSON.stringify(queryHistory));
+            loadQueryHistory();
+        }
+    });
+
+    // Format SQL (basic implementation)
+    $('#format-sql').click(function() {
+        let query = editor.getValue();
+        // Basic SQL formatting
+        query = query.replace(/\bSELECT\b/gi, '\nSELECT')
+                    .replace(/\bFROM\b/gi, '\nFROM')
+                    .replace(/\bWHERE\b/gi, '\nWHERE')
+                    .replace(/\bGROUP BY\b/gi, '\nGROUP BY')
+                    .replace(/\bORDER BY\b/gi, '\nORDER BY')
+                    .replace(/\bLIMIT\b/gi, '\nLIMIT');
+        editor.setValue(query.trim());
+    });
+
+    // Load sample query
+    $('#load-sample').click(function() {
+        const sampleQuery = `-- Sample Databricks Query
+SELECT 
+    current_timestamp() as execution_time,
+    'Hello from Databricks!' as message,
+    rand() as random_number,
+    uuid() as unique_identifier
+LIMIT 5;`;
+        editor.setValue(sampleQuery);
+        editor.focus();
+    });
+});
+
+function executeQuery(query) {
+    $('#query-loading').show();
+    $('#query-results').hide();
+
+    $.ajax({
+        url: '/api/execute-sql',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ query: query }),
+        success: function(data) {
+            addToHistory(query, 'success');
+            renderResults(data);
+            sessionStorage.setItem('lastQueryResult', JSON.stringify(data));
+            
+            // Update query count
+            let queryCount = parseInt(localStorage.getItem('queryCount') || '0') + 1;
+            localStorage.setItem('queryCount', queryCount.toString());
+        },
+        error: function(xhr) {
+            const error = xhr.responseJSON || { error: 'Unknown error occurred' };
+            addToHistory(query, 'error');
+            renderError(error);
+        },
+        complete: function() {
+            $('#query-loading').hide();
+            $('#query-results').show();
+        }
+    });
+}
+
+function renderResults(data) {
+    let html = '';
+    
+    if (data.error) {
+        renderError(data);
+        return;
+    }
+
+    if (currentView === 'table') {
+        html = renderTableView(data);
+    } else if (currentView === 'json') {
+        html = renderJsonView(data);
+    } else if (currentView === 'chart') {
+        html = renderChartView(data);
+    }
+
+    $('#query-results').html(html);
+}
+
+function renderTableView(data) {
+    if (!data.result || !data.result.data || data.result.data.length === 0) {
+        return '<div class="text-center text-muted py-4"><i class="fas fa-table"></i><p>No data returned</p></div>';
+    }
+
+    const rows = data.result.data;
+    const columns = Object.keys(rows[0]);
+
+    let html = '<div class="table-responsive"><table class="table table-striped table-hover">';
+    
+    // Header
+    html += '<thead class="table-dark"><tr>';
+    columns.forEach(col => {
+        html += `<th>${col}</th>`;
+    });
+    html += '</tr></thead>';
+
+    // Body
+    html += '<tbody>';
+    rows.forEach(row => {
+        html += '<tr>';
+        columns.forEach(col => {
+            const value = row[col];
+            html += `<td>${value !== null ? value : '<span class="text-muted">null</span>'}</td>`;
+        });
+        html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+
+    html += `<div class="mt-3 text-muted small">
+        <i class="fas fa-info-circle"></i> 
+        Showing ${rows.length} row${rows.length !== 1 ? 's' : ''}
+    </div>`;
+
+    return html;
+}
+
+function renderJsonView(data) {
+    return `<pre class="bg-light p-3 rounded"><code>${JSON.stringify(data, null, 2)}</code></pre>`;
+}
+
+function renderChartView(data) {
+    if (!data.result || !data.result.data || data.result.data.length === 0) {
+        return '<div class="text-center text-muted py-4"><i class="fas fa-chart-bar"></i><p>No data for chart</p></div>';
+    }
+
+    const chartId = 'chart-' + Date.now();
+    const html = `<canvas id="${chartId}" width="400" height="200"></canvas>`;
+    
+    setTimeout(() => {
+        createChart(chartId, data.result.data);
+    }, 100);
+
+    return html;
+}
+
+function createChart(chartId, data) {
+    const ctx = document.getElementById(chartId);
+    if (!ctx) return;
+
+    const columns = Object.keys(data[0]);
+    const labels = data.map((row, index) => `Row ${index + 1}`);
+    
+    // Use first numeric column for chart
+    const numericColumn = columns.find(col => 
+        data.some(row => typeof row[col] === 'number')
+    );
+    
+    if (!numericColumn) {
+        ctx.parentElement.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-exclamation-triangle"></i><p>No numeric data found for chart</p></div>';
+        return;
+    }
+
+    const chartData = data.map(row => row[numericColumn]);
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: numericColumn,
+                data: chartData,
+                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function renderError(error) {
+    const html = `
+        <div class="alert alert-danger">
+            <h5><i class="fas fa-exclamation-triangle"></i> Query Error</h5>
+            <p class="mb-0">${error.error || 'An error occurred while executing the query'}</p>
+        </div>
+    `;
+    $('#query-results').html(html);
+}
+
+function addToHistory(query, status) {
+    const historyItem = {
+        query: query,
+        timestamp: new Date().toISOString(),
+        status: status
+    };
+    
+    queryHistory.unshift(historyItem);
+    if (queryHistory.length > 50) {
+        queryHistory = queryHistory.slice(0, 50);
+    }
+    
+    localStorage.setItem('queryHistory', JSON.stringify(queryHistory));
+    loadQueryHistory();
+}
+
+function loadQueryHistory() {
+    if (queryHistory.length === 0) {
+        $('#query-history').html(`
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-clock"></i>
+                <p class="mb-0 small">No queries executed yet</p>
+            </div>
+        `);
+        return;
+    }
+
+    let html = '';
+    queryHistory.forEach((item, index) => {
+        const date = new Date(item.timestamp);
+        const statusIcon = item.status === 'success' ? 
+            '<i class="fas fa-check-circle text-success"></i>' : 
+            '<i class="fas fa-times-circle text-danger"></i>';
+        
+        html += `
+            <div class="p-3 border-bottom history-item" data-query="${item.query.replace(/"/g, '&quot;')}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center mb-1">
+                            ${statusIcon}
+                            <small class="text-muted ms-2">${date.toLocaleString()}</small>
+                        </div>
+                        <code class="small">${item.query.substring(0, 100)}${item.query.length > 100 ? '...' : ''}</code>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary ms-2 load-query" title="Load Query">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+
+    $('#query-history').html(html);
+
+    // Add click handlers for loading queries
+    $('.load-query').click(function(e) {
+        e.stopPropagation();
+        const query = $(this).closest('.history-item').data('query');
+        editor.setValue(query);
+        editor.focus();
+    });
+}
+</script>
+{% endblock %}

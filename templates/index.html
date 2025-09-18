@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Databricks Web Application{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="hero-section bg-gradient text-white rounded-3 p-5 mb-4">
+            <div class="container">
+                <h1 class="display-4 fw-bold">
+                    <i class="fas fa-database"></i> Databricks Web Application
+                </h1>
+                <p class="lead">
+                    Harness the power of Databricks functions and analytics through this modern web interface.
+                    Execute SQL queries, explore data, and visualize insights with ease.
+                </p>
+                <div class="mt-4">
+                    <a href="{{ url_for('sql_playground') }}" class="btn btn-light btn-lg me-3">
+                        <i class="fas fa-code"></i> Start Querying
+                    </a>
+                    <a href="{{ url_for('data_explorer') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-search"></i> Explore Data
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Quick Stats -->
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="stat-icon bg-primary">
+                    <i class="fas fa-table"></i>
+                </div>
+                <h3 class="mt-3 mb-1" id="table-count">-</h3>
+                <p class="text-muted mb-0">Tables Available</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="stat-icon bg-success">
+                    <i class="fas fa-cogs"></i>
+                </div>
+                <h3 class="mt-3 mb-1">25+</h3>
+                <p class="text-muted mb-0">Built-in Functions</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="stat-icon bg-warning">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3 class="mt-3 mb-1" id="query-count">0</h3>
+                <p class="text-muted mb-0">Queries Executed</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="stat-icon bg-info">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3 class="mt-3 mb-1" id="uptime">Online</h3>
+                <p class="text-muted mb-0">System Status</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Feature Cards -->
+    <div class="col-md-6 mb-4">
+        <div class="card feature-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="feature-icon bg-primary me-3">
+                        <i class="fas fa-code"></i>
+                    </div>
+                    <h5 class="card-title mb-0">SQL Playground</h5>
+                </div>
+                <p class="card-text">
+                    Execute SQL queries directly against your Databricks cluster. 
+                    Features syntax highlighting, query history, and result visualization.
+                </p>
+                <a href="{{ url_for('sql_playground') }}" class="btn btn-primary">
+                    <i class="fas fa-play"></i> Launch Playground
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card feature-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="feature-icon bg-success me-3">
+                        <i class="fas fa-cogs"></i>
+                    </div>
+                    <h5 class="card-title mb-0">Function Explorer</h5>
+                </div>
+                <p class="card-text">
+                    Discover and test Databricks built-in functions. 
+                    Browse function categories, view documentation, and execute functions with custom parameters.
+                </p>
+                <a href="{{ url_for('functions') }}" class="btn btn-success">
+                    <i class="fas fa-search"></i> Explore Functions
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card feature-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="feature-icon bg-warning me-3">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h5 class="card-title mb-0">Data Explorer</h5>
+                </div>
+                <p class="card-text">
+                    Browse your data catalog, examine table schemas, 
+                    and preview data with advanced filtering and search capabilities.
+                </p>
+                <a href="{{ url_for('data_explorer') }}" class="btn btn-warning">
+                    <i class="fas fa-database"></i> Browse Data
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card feature-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="feature-icon bg-info me-3">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <h5 class="card-title mb-0">Analytics Dashboard</h5>
+                </div>
+                <p class="card-text">
+                    Create interactive visualizations and dashboards. 
+                    Build charts, graphs, and reports using your Databricks data.
+                </p>
+                <a href="{{ url_for('analytics') }}" class="btn btn-info">
+                    <i class="fas fa-chart-line"></i> View Analytics
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0">
+                    <i class="fas fa-history"></i> Recent Activity
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="recent-activity">
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-clock fa-2x mb-3"></i>
+                        <p>No recent activity. Start by executing a query or exploring your data!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+$(document).ready(function() {
+    // Load table count
+    $.get('/api/tables')
+        .done(function(data) {
+            if (data.result && data.result.data) {
+                $('#table-count').text(data.result.data.length);
+            }
+        })
+        .fail(function() {
+            $('#table-count').text('N/A');
+        });
+    
+    // Update query count from localStorage
+    const queryCount = localStorage.getItem('queryCount') || 0;
+    $('#query-count').text(queryCount);
+    
+    // Update uptime
+    const startTime = new Date();
+    setInterval(function() {
+        const now = new Date();
+        const uptime = Math.floor((now - startTime) / 1000);
+        const minutes = Math.floor(uptime / 60);
+        const seconds = uptime % 60;
+        $('#uptime').text(`${minutes}:${seconds.toString().padStart(2, '0')}`);
+    }, 1000);
+});
+</script>
+{% endblock %}

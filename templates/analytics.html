@@ -1,0 +1,680 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Databricks Web Application{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-chart-bar"></i> Analytics Dashboard</h2>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary" id="refresh-charts">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+                <button type="button" class="btn btn-outline-success" id="export-dashboard">
+                    <i class="fas fa-download"></i> Export
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body text-center">
+                <div class="kpi-icon bg-primary">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3 class="mt-3 mb-1" id="total-users">12,543</h3>
+                <p class="text-muted mb-1">Total Users</p>
+                <small class="text-success"><i class="fas fa-arrow-up"></i> 12.5%</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body text-center">
+                <div class="kpi-icon bg-success">
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <h3 class="mt-3 mb-1" id="total-revenue">$847K</h3>
+                <p class="text-muted mb-1">Total Revenue</p>
+                <small class="text-success"><i class="fas fa-arrow-up"></i> 8.2%</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body text-center">
+                <div class="kpi-icon bg-warning">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <h3 class="mt-3 mb-1" id="total-orders">3,421</h3>
+                <p class="text-muted mb-1">Total Orders</p>
+                <small class="text-danger"><i class="fas fa-arrow-down"></i> 2.1%</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body text-center">
+                <div class="kpi-icon bg-info">
+                    <i class="fas fa-percentage"></i>
+                </div>
+                <h3 class="mt-3 mb-1" id="conversion-rate">3.2%</h3>
+                <p class="text-muted mb-1">Conversion Rate</p>
+                <small class="text-success"><i class="fas fa-arrow-up"></i> 0.5%</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Revenue Trend Chart -->
+    <div class="col-md-8 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Revenue Trend</h5>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary active" data-period="7d">7D</button>
+                    <button type="button" class="btn btn-outline-primary" data-period="30d">30D</button>
+                    <button type="button" class="btn btn-outline-primary" data-period="90d">90D</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Categories -->
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Top Categories</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoriesChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- User Activity Heatmap -->
+    <div class="col-md-6 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-fire"></i> User Activity Heatmap</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="heatmapChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Geographic Distribution -->
+    <div class="col-md-6 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-globe"></i> Geographic Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Region</th>
+                                <th>Users</th>
+                                <th>Revenue</th>
+                                <th>Growth</th>
+                            </tr>
+                        </thead>
+                        <tbody id="geo-data">
+                            <tr>
+                                <td><i class="fas fa-circle text-primary"></i> North America</td>
+                                <td>5,234</td>
+                                <td>$423K</td>
+                                <td><span class="text-success">+15%</span></td>
+                            </tr>
+                            <tr>
+                                <td><i class="fas fa-circle text-success"></i> Europe</td>
+                                <td>3,891</td>
+                                <td>$298K</td>
+                                <td><span class="text-success">+8%</span></td>
+                            </tr>
+                            <tr>
+                                <td><i class="fas fa-circle text-warning"></i> Asia</td>
+                                <td>2,456</td>
+                                <td>$156K</td>
+                                <td><span class="text-success">+22%</span></td>
+                            </tr>
+                            <tr>
+                                <td><i class="fas fa-circle text-info"></i> Others</td>
+                                <td>962</td>
+                                <td>$67K</td>
+                                <td><span class="text-danger">-3%</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Insights -->
+    <div class="col-md-8 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-lightbulb"></i> Recent Insights</h5>
+            </div>
+            <div class="card-body">
+                <div class="insight-item mb-3 p-3 bg-light rounded">
+                    <div class="d-flex align-items-start">
+                        <div class="insight-icon bg-success me-3">
+                            <i class="fas fa-arrow-up"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Revenue Spike Detected</h6>
+                            <p class="mb-1 text-muted">Revenue increased by 25% in the last 24 hours, primarily driven by mobile app purchases.</p>
+                            <small class="text-muted">2 hours ago</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insight-item mb-3 p-3 bg-light rounded">
+                    <div class="d-flex align-items-start">
+                        <div class="insight-icon bg-warning me-3">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Conversion Rate Anomaly</h6>
+                            <p class="mb-1 text-muted">Conversion rate dropped by 15% for users from organic search traffic.</p>
+                            <small class="text-muted">5 hours ago</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insight-item mb-3 p-3 bg-light rounded">
+                    <div class="d-flex align-items-start">
+                        <div class="insight-icon bg-info me-3">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Seasonal Trend Identified</h6>
+                            <p class="mb-1 text-muted">User engagement shows consistent weekly patterns with peaks on Tuesdays and Thursdays.</p>
+                            <small class="text-muted">1 day ago</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Analytics -->
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Analytics</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="quick-metric" class="form-label">Select Metric</label>
+                    <select class="form-select" id="quick-metric">
+                        <option value="revenue">Revenue Analysis</option>
+                        <option value="users">User Growth</option>
+                        <option value="orders">Order Trends</option>
+                        <option value="conversion">Conversion Funnel</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="time-range" class="form-label">Time Range</label>
+                    <select class="form-select" id="time-range">
+                        <option value="1d">Last 24 Hours</option>
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d">Last 30 Days</option>
+                        <option value="90d">Last 90 Days</option>
+                    </select>
+                </div>
+                
+                <button type="button" class="btn btn-primary w-100" id="run-quick-analysis">
+                    <i class="fas fa-play"></i> Run Analysis
+                </button>
+                
+                <div id="quick-results" class="mt-3" style="display: none;">
+                    <div class="alert alert-info">
+                        <h6>Analysis Results</h6>
+                        <div id="quick-results-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Query Modal -->
+<div class="modal fade" id="customQueryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Custom Analytics Query</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="custom-query" class="form-label">SQL Query</label>
+                    <textarea class="form-control" id="custom-query" rows="8" placeholder="SELECT 
+    date_trunc('day', created_at) as date,
+    count(*) as daily_users,
+    sum(revenue) as daily_revenue
+FROM user_events 
+WHERE created_at >= current_date() - interval 30 days
+GROUP BY date_trunc('day', created_at)
+ORDER BY date"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label for="chart-type" class="form-label">Chart Type</label>
+                    <select class="form-select" id="chart-type">
+                        <option value="line">Line Chart</option>
+                        <option value="bar">Bar Chart</option>
+                        <option value="pie">Pie Chart</option>
+                        <option value="table">Data Table</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="execute-custom-query">Execute Query</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let revenueChart, categoriesChart, heatmapChart;
+
+$(document).ready(function() {
+    initializeCharts();
+    
+    // Refresh charts
+    $('#refresh-charts').click(function() {
+        refreshAllCharts();
+    });
+    
+    // Export dashboard
+    $('#export-dashboard').click(function() {
+        exportDashboard();
+    });
+    
+    // Period selection for revenue chart
+    $('[data-period]').click(function() {
+        $('[data-period]').removeClass('active');
+        $(this).addClass('active');
+        const period = $(this).data('period');
+        updateRevenueChart(period);
+    });
+    
+    // Quick analysis
+    $('#run-quick-analysis').click(function() {
+        runQuickAnalysis();
+    });
+    
+    // Custom query
+    $('#execute-custom-query').click(function() {
+        executeCustomQuery();
+    });
+    
+    // Auto-refresh every 5 minutes
+    setInterval(refreshAllCharts, 5 * 60 * 1000);
+});
+
+function initializeCharts() {
+    createRevenueChart();
+    createCategoriesChart();
+    createHeatmapChart();
+}
+
+function createRevenueChart() {
+    const ctx = document.getElementById('revenueChart').getContext('2d');
+    
+    // Generate sample data for the last 7 days
+    const labels = [];
+    const data = [];
+    for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        labels.push(date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+        data.push(Math.round((Math.random() * 50 + 100) * 1000));
+    }
+    
+    revenueChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Revenue ($)',
+                data: data,
+                borderColor: 'rgb(54, 162, 235)',
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + (value / 1000).toFixed(0) + 'K';
+                        }
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Revenue: $' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function createCategoriesChart() {
+    const ctx = document.getElementById('categoriesChart').getContext('2d');
+    
+    categoriesChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Electronics', 'Clothing', 'Books', 'Home & Garden', 'Sports'],
+            datasets: [{
+                data: [35, 25, 15, 15, 10],
+                backgroundColor: [
+                    '#FF6384',
+                    '#36A2EB',
+                    '#FFCE56',
+                    '#4BC0C0',
+                    '#9966FF'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ' + context.parsed + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function createHeatmapChart() {
+    const ctx = document.getElementById('heatmapChart').getContext('2d');
+    
+    // Generate sample heatmap data (24 hours x 7 days)
+    const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const hours = Array.from({length: 24}, (_, i) => i);
+    const data = [];
+    
+    labels.forEach((day, dayIndex) => {
+        hours.forEach(hour => {
+            // Simulate activity patterns
+            let activity = Math.random() * 100;
+            if (dayIndex >= 1 && dayIndex <= 5) { // Weekdays
+                if (hour >= 9 && hour <= 17) activity *= 1.5; // Business hours
+            } else { // Weekends
+                if (hour >= 10 && hour <= 22) activity *= 1.2; // Leisure hours
+            }
+            
+            data.push({
+                x: hour,
+                y: dayIndex,
+                v: Math.round(activity)
+            });
+        });
+    });
+    
+    heatmapChart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'User Activity',
+                data: data.map(point => ({
+                    x: point.x,
+                    y: point.y,
+                    backgroundColor: getHeatmapColor(point.v)
+                })),
+                pointRadius: function(context) {
+                    return Math.max(2, context.raw.v / 10);
+                },
+                pointBackgroundColor: function(context) {
+                    return getHeatmapColor(data[context.dataIndex].v);
+                }
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    type: 'linear',
+                    position: 'bottom',
+                    min: 0,
+                    max: 23,
+                    title: {
+                        display: true,
+                        text: 'Hour of Day'
+                    },
+                    ticks: {
+                        stepSize: 2,
+                        callback: function(value) {
+                            return value + ':00';
+                        }
+                    }
+                },
+                y: {
+                    type: 'linear',
+                    min: -0.5,
+                    max: 6.5,
+                    title: {
+                        display: true,
+                        text: 'Day of Week'
+                    },
+                    ticks: {
+                        stepSize: 1,
+                        callback: function(value) {
+                            return labels[value] || '';
+                        }
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        title: function(context) {
+                            const point = data[context[0].dataIndex];
+                            return labels[point.y] + ' ' + point.x + ':00';
+                        },
+                        label: function(context) {
+                            const point = data[context.dataIndex];
+                            return 'Activity Level: ' + point.v;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function getHeatmapColor(value) {
+    // Color gradient from blue (low) to red (high)
+    const intensity = value / 100;
+    const red = Math.round(255 * intensity);
+    const blue = Math.round(255 * (1 - intensity));
+    return `rgba(${red}, 100, ${blue}, 0.7)`;
+}
+
+function updateRevenueChart(period) {
+    const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
+    const labels = [];
+    const data = [];
+    
+    for (let i = days - 1; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        
+        if (days <= 7) {
+            labels.push(date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+        } else if (days <= 30) {
+            labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+        } else {
+            if (i % 7 === 0) { // Show every 7th day for 90-day view
+                labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+            } else {
+                labels.push('');
+            }
+        }
+        
+        data.push(Math.round((Math.random() * 50 + 100) * 1000));
+    }
+    
+    revenueChart.data.labels = labels;
+    revenueChart.data.datasets[0].data = data;
+    revenueChart.update();
+}
+
+function refreshAllCharts() {
+    // Add loading indicators
+    $('.card-body canvas').parent().append('<div class="chart-loading text-center"><div class="spinner-border text-primary" role="status"></div></div>');
+    
+    setTimeout(() => {
+        // Simulate data refresh
+        updateRevenueChart('7d');
+        
+        // Update categories chart
+        const newCategoryData = [
+            Math.round(Math.random() * 40 + 20),
+            Math.round(Math.random() * 30 + 15),
+            Math.round(Math.random() * 20 + 10),
+            Math.round(Math.random() * 20 + 10),
+            Math.round(Math.random() * 15 + 5)
+        ];
+        categoriesChart.data.datasets[0].data = newCategoryData;
+        categoriesChart.update();
+        
+        // Update KPIs
+        $('#total-users').text((Math.random() * 5000 + 10000).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ","));
+        $('#total-revenue').text('$' + (Math.random() * 200 + 700).toFixed(0) + 'K');
+        $('#total-orders').text((Math.random() * 1000 + 2500).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ","));
+        $('#conversion-rate').text((Math.random() * 2 + 2).toFixed(1) + '%');
+        
+        $('.chart-loading').remove();
+    }, 2000);
+}
+
+function runQuickAnalysis() {
+    const metric = $('#quick-metric').val();
+    const timeRange = $('#time-range').val();
+    
+    $('#quick-results').show();
+    $('#quick-results-content').html('<div class="text-center"><div class="spinner-border spinner-border-sm" role="status"></div> Analyzing...</div>');
+    
+    setTimeout(() => {
+        let results = '';
+        
+        switch(metric) {
+            case 'revenue':
+                results = `
+                    <p><strong>Revenue Growth:</strong> +12.5% vs previous period</p>
+                    <p><strong>Top Revenue Day:</strong> Tuesday ($45K)</p>
+                    <p><strong>Average Daily Revenue:</strong> $28.3K</p>
+                `;
+                break;
+            case 'users':
+                results = `
+                    <p><strong>New Users:</strong> 1,234 (+8.7%)</p>
+                    <p><strong>Returning Users:</strong> 5,678 (+15.2%)</p>
+                    <p><strong>User Retention:</strong> 67.8%</p>
+                `;
+                break;
+            case 'orders':
+                results = `
+                    <p><strong>Total Orders:</strong> 3,421 (-2.1%)</p>
+                    <p><strong>Average Order Value:</strong> $89.34 (+5.6%)</p>
+                    <p><strong>Order Completion Rate:</strong> 94.2%</p>
+                `;
+                break;
+            case 'conversion':
+                results = `
+                    <p><strong>Overall Conversion:</strong> 3.2% (+0.5%)</p>
+                    <p><strong>Mobile Conversion:</strong> 2.8%</p>
+                    <p><strong>Desktop Conversion:</strong> 4.1%</p>
+                `;
+                break;
+        }
+        
+        $('#quick-results-content').html(results);
+    }, 1500);
+}
+
+function executeCustomQuery() {
+    const query = $('#custom-query').val();
+    const chartType = $('#chart-type').val();
+    
+    if (!query.trim()) {
+        alert('Please enter a SQL query');
+        return;
+    }
+    
+    // Here you would execute the query against Databricks
+    // For demo purposes, we'll show a success message
+    alert(`Custom query would be executed:\n\nQuery: ${query}\nChart Type: ${chartType}\n\nThis would create a new chart based on your query results.`);
+    
+    $('#customQueryModal').modal('hide');
+}
+
+function exportDashboard() {
+    // Create export options
+    const exportOptions = [
+        'PDF Report',
+        'Excel Spreadsheet', 
+        'PNG Images',
+        'JSON Data'
+    ];
+    
+    const choice = prompt('Export dashboard as:\n' + exportOptions.map((opt, i) => `${i+1}. ${opt}`).join('\n') + '\n\nEnter number (1-4):');
+    
+    if (choice && choice >= 1 && choice <= 4) {
+        alert(`Dashboard would be exported as: ${exportOptions[choice-1]}`);
+    }
+}
+</script>
+{% endblock %}
